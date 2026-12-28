@@ -15,6 +15,16 @@ adapter-cloud = []
 adapter-endpoint = []
 adapter-ledger = []
 adapter-witness = []
+adapter-storage = []
+adapter-runtime = []
+adapter-platform = []
+adapter-protocol = []
+adapter-vault = []
+adapter-tpm = []
+adapter-threshold = []
+adapter-wallet = []
+adapter-balance = []
+adapter-lab = []
 
 [[bin]]
 name = "foxforge-meraki"
@@ -40,6 +50,56 @@ required-features = ["adapter-ledger"]
 name = "foxforge-witness"
 path = "adapters/witness.rs"
 required-features = ["adapter-witness"]
+
+[[bin]]
+name = "foxforge-storage"
+path = "adapters/storage.rs"
+required-features = ["adapter-storage"]
+
+[[bin]]
+name = "foxforge-runtime"
+path = "adapters/runtime.rs"
+required-features = ["adapter-runtime"]
+
+[[bin]]
+name = "foxforge-platform"
+path = "adapters/platform.rs"
+required-features = ["adapter-platform"]
+
+[[bin]]
+name = "foxforge-protocol"
+path = "adapters/protocol.rs"
+required-features = ["adapter-protocol"]
+
+[[bin]]
+name = "foxforge-vault"
+path = "adapters/vault.rs"
+required-features = ["adapter-vault"]
+
+[[bin]]
+name = "foxforge-tpm"
+path = "adapters/tpm.rs"
+required-features = ["adapter-tpm"]
+
+[[bin]]
+name = "foxforge-threshold"
+path = "adapters/threshold.rs"
+required-features = ["adapter-threshold"]
+
+[[bin]]
+name = "foxforge-wallet"
+path = "adapters/wallet.rs"
+required-features = ["adapter-wallet"]
+
+[[bin]]
+name = "foxforge-balance"
+path = "adapters/balance.rs"
+required-features = ["adapter-balance"]
+
+[[bin]]
+name = "foxforge-lab"
+path = "adapters/lab.rs"
+required-features = ["adapter-lab"]
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(fake_curl)"] }

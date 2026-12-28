@@ -5,6 +5,7 @@
 mod inventory;
 
 use foxforge::{Decision, MAX_BYTES};
+use std::collections::BTreeSet;
 use std::env;
 use std::io::{self, Read, Write};
 use std::process::{Command, ExitCode, Stdio};
@@ -32,29 +33,28 @@ const AZURE: &[&str] = &[
     "--output",
     "tsv",
 ];
-const ENTRA: &[&str] = &[
-    "rest",
-    "--method",
-    "get",
-    "--url",
-    "https://graph.microsoft.com/v1.0/users?$select=accountEnabled&$top=999",
-    "--query",
-    "!contains(keys(@), '@odata.nextLink') && !contains(keys(@), 'error') && map(&accountEnabled, value)",
-    "--output",
-    "json",
-];
+const MAX_PAGES: usize = 16;
+const USERS: &str = "https://graph.microsoft.com/v1.0/users?";
+const FIRST: &str = "https://graph.microsoft.com/v1.0/users?$select=accountEnabled&$top=999";
+const PROJECT: &str = r#"!contains(keys(@), 'error') && [contains(keys(@), '@odata.nextLink'), "@odata.nextLink", map(&accountEnabled, value)]"#;
 
 // The core inventory parser calls read_snapshot once, without a filesystem path.
 static INPUT: OnceLock<(String, Duration)> = OnceLock::new();
 
 fn read_snapshot() -> Result<String, &'static str> {
     let (provider, timeout) = INPUT.get().ok_or(USAGE)?;
-    let (tool, args) = match provider.as_str() {
-        "aws" => ("aws", AWS),
-        "azure" => ("az", AZURE),
-        "entra" => ("az", ENTRA),
+    if provider == "entra" {
+        return directory(*timeout);
+    }
+    let command = match provider.as_str() {
+        "aws" => provider_command("aws", AWS)?,
+        "azure" => provider_command("az", AZURE)?,
         _ => return Err(USAGE),
     };
+    collect(command, *timeout)
+}
+
+fn provider_command(tool: &str, args: &[&str]) -> Result<Command, &'static str> {
     let path = env::var_os("PATH").ok_or(FAILED)?;
     let dirs: Vec<_> = env::split_paths(&path)
         .filter(|p| p.is_absolute())
@@ -113,31 +113,106 @@ fn read_snapshot() -> Result<String, &'static str> {
             .env("AZURE_AUTO_UPGRADE_ENABLE", "no")
             .env("AZURE_LOGGING_ENABLE_LOG_FILE", "no");
     }
-    let raw = collect(command, *timeout)?;
-    if provider == "entra" {
-        return directory(&raw);
-    }
-    Ok(raw)
+    Ok(command)
 }
 
-fn directory(raw: &str) -> Result<String, &'static str> {
-    // The fixed query returns false for an error or next page. map preserves null rows.
+// Validate the whole continuation without rebuilding, decoding or logging it.
+// Only the original projection, page size and one opaque skip token are allowed.
+fn continuation(url: &str) -> bool {
+    let Some(query) = url.strip_prefix(USERS) else {
+        return false;
+    };
+    let (mut select, mut top, mut token) = (false, false, false);
+    for pair in query.split('&') {
+        let Some(key) = pair.strip_prefix('$').or_else(|| pair.strip_prefix("%24")) else {
+            return false;
+        };
+        match key.split_once('=') {
+            Some(("select", "accountEnabled")) if !select => select = true,
+            Some(("top", "999")) if !top => top = true,
+            Some(("skiptoken", value)) if !token && (1..=8192).contains(&value.len()) => {
+                let mut bytes = value.bytes();
+                while let Some(ch) = bytes.next() {
+                    if ch == b'%' {
+                        match (bytes.next(), bytes.next()) {
+                            (Some(b'2'), Some(b'B' | b'b' | b'F' | b'f')) => {}
+                            (Some(b'3'), Some(b'D' | b'd')) => {}
+                            _ => return false,
+                        }
+                    } else if !ch.is_ascii_alphanumeric() && !b"+/=-._~".contains(&ch) {
+                        return false;
+                    }
+                }
+                token = true;
+            }
+            _ => return false,
+        }
+    }
+    select && top && token
+}
+
+fn page<'a>(raw: &'a str, csv: &mut String) -> Result<Option<&'a str>, &'static str> {
     let space = [' ', '\t', '\r', '\n'];
-    let rows = raw
+    let body = raw
         .trim_matches(space)
         .strip_prefix('[')
         .and_then(|s| s.strip_suffix(']'))
         .ok_or(FAILED)?;
-    let mut csv = String::from("AccountEnabled\n");
-    for (i, item) in rows.split(',').enumerate() {
-        let state = item.trim_matches(space);
-        if i >= 999 || !matches!(state, "true" | "false" | "null") {
-            return Err(FAILED);
+    let mut fields = body.splitn(3, ',').map(|s| s.trim_matches(space));
+    let next = match (fields.next(), fields.next()) {
+        (Some("false"), Some("null")) => None,
+        (Some("true"), Some(value)) => Some(
+            value
+                .strip_prefix('"')
+                .and_then(|s| s.strip_suffix('"'))
+                .filter(|s| continuation(s))
+                .ok_or(FAILED)?,
+        ),
+        _ => return Err(FAILED),
+    };
+    let rows = fields
+        .next()
+        .and_then(|s| s.strip_prefix('['))
+        .and_then(|s| s.strip_suffix(']'))
+        .ok_or(FAILED)?;
+    if !rows.trim_matches(space).is_empty() {
+        for (i, item) in rows.split(',').enumerate() {
+            let state = item.trim_matches(space);
+            if i >= 999 || !matches!(state, "true" | "false" | "null") {
+                return Err(FAILED);
+            }
+            csv.push_str(state);
+            csv.push('\n');
+            if csv.len() > MAX_BYTES {
+                return Err(FAILED);
+            }
         }
-        csv.push_str(state);
-        csv.push('\n');
     }
-    Ok(csv)
+    Ok(next)
+}
+
+fn directory(timeout: Duration) -> Result<String, &'static str> {
+    let deadline = Instant::now() + timeout;
+    let mut csv = String::from("AccountEnabled\n");
+    let mut seen = BTreeSet::new();
+    let mut url = FIRST.to_owned();
+    for _ in 0..MAX_PAGES {
+        let args = [
+            "rest", "--method", "get", "--url", &url, "--query", PROJECT, "--output", "json",
+        ];
+        let command = provider_command("az", &args)?;
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err("cloud read timed out");
+        }
+        let raw = collect(command, remaining)?;
+        match page(&raw, &mut csv)? {
+            None => return Ok(csv),
+            Some(next) if seen.insert(next.to_owned()) => url = next.to_owned(),
+            Some(_) => return Err(FAILED),
+        }
+    }
+    Err(FAILED)
 }
 
 fn collect(mut command: Command, timeout: Duration) -> Result<String, &'static str> {
@@ -214,7 +289,7 @@ fn run() -> Result<(String, u8), &'static str> {
     let expected = number(count)?;
     let limit = match *provider {
         "aws" | "azure" => MAX_BYTES,
-        "entra" => 999,
+        "entra" => (MAX_BYTES - "AccountEnabled\n".len()) / 5,
         _ => return Err(USAGE),
     };
     if expected == 0 || expected > limit {

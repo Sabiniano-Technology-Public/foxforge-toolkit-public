@@ -274,7 +274,7 @@ fn queue(rows: &[Row<'_>]) -> String {
     out
 }
 
-fn process(args: &[&str], input: &str) -> ResultOf<String> {
+pub(super) fn process(args: &[&str], input: &str) -> ResultOf<String> {
     if input.len() > LIMIT {
         return Err("history exceeds 1 MiB");
     }
