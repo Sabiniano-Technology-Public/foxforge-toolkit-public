@@ -1,0 +1,9 @@
+from	to	state
+desk-1	poe-1	up
+pc-1	poe-1	up
+poe-1	meraki-1	up
+meraki-1	vpn-1	up
+vpn-1	voice-1	up
+meraki-1	vpn-2	pending
+vpn-2	voice-1	up
+vpn-1	app-1	down

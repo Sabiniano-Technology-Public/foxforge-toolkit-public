@@ -113,6 +113,30 @@ impl<'a> Wave<'a> {
         Ok(result)
     }
 
+    /// Supplement a site without letting a successful probe clear an existing hold.
+    pub fn constrain_quality(
+        &mut self,
+        id: &str,
+        network: Decision,
+        calls: [Decision; 2],
+    ) -> Result<(), &'static str> {
+        let site = self
+            .sites
+            .iter_mut()
+            .find(|s| s.id == id)
+            .ok_or("unknown evidence site")?;
+        for (index, outcome) in [(0, network), (2, calls[0]), (3, calls[1])] {
+            self.decision = self.decision.max(outcome);
+            let check = &mut site.checks[index];
+            match outcome {
+                Decision::Blocked => *check = "fail",
+                Decision::Hold if *check == "pass" => *check = "pending",
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+
     pub fn decision(&self) -> Decision {
         self.decision
     }

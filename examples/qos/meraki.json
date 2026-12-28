@@ -1,0 +1,4 @@
+[
+  {"startTime":"2026-01-01T00:00:00Z","endTime":"2026-01-01T00:01:00Z","lossPercent":0.12,"latencyMs":42.3,"goodput":1200,"jitter":6.5},
+  {"startTime":"2026-01-01T00:01:00Z","endTime":"2026-01-01T00:02:00Z","lossPercent":0.5,"latencyMs":45.6,"goodput":1300,"jitter":8}
+]

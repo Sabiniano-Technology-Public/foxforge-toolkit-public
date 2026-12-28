@@ -16,9 +16,16 @@ fn run(args: &[&str], input: &str) -> Output {
         .spawn()
         .unwrap();
     let mut stdin = child.stdin.take().unwrap();
-    stdin.write_all(input.as_bytes()).unwrap();
+    // Invalid commands and bounded readers may close the pipe before a write finishes.
+    let sent = stdin.write_all(input.as_bytes());
     drop(stdin);
-    child.wait_with_output().unwrap()
+    let out = child.wait_with_output().unwrap();
+    if let Err(error) = sent {
+        assert_eq!(error.kind(), std::io::ErrorKind::BrokenPipe);
+        assert_eq!(out.status.code(), Some(64));
+        assert!(out.stdout.is_empty());
+    }
+    out
 }
 
 fn assess(input: &str, options: &[&str], code: i32) -> String {
@@ -208,4 +215,37 @@ fn rollout_demo_is_an_offline_replay() {
     for forbidden in ["<script", "https://", "http://", "src="] {
         assert!(!html.contains(forbidden));
     }
+}
+
+#[test]
+fn rollout_adds_link_and_directional_evidence_without_clearing_existing_holds() {
+    let mut args = vec![
+        "infra",
+        "assess",
+        "--meraki",
+        "north",
+        "2026-01-01T00:00:00Z",
+        "2026-01-01T00:02:00Z",
+        "examples/qos/meraki.json",
+    ];
+    assert_eq!(run(&args, PILOT).status.code(), Some(0));
+    let pending = PILOT.replacen("pass", "pending", 1);
+    assert_eq!(run(&args, &pending).status.code(), Some(2));
+    args[5] = "2026-01-01T00:03:00Z";
+    let hold = run(&args, PILOT);
+    assert_eq!(hold.status.code(), Some(2));
+    let text = String::from_utf8(hold.stdout).unwrap();
+    assert_eq!(text.matches(r#""Network":"pending""#).count(), 1);
+    args.extend(["--calls", "south", "examples/qos/calls.tsv"]);
+    let report = run(&args, PILOT);
+    assert_eq!(report.status.code(), Some(1));
+    let text = String::from_utf8(report.stdout).unwrap();
+    assert!(text.contains(r#""Inbound":"pass","Outbound":"fail""#));
+    args.extend(["--format", "html"]);
+    let html = run(&args, PILOT);
+    assert_eq!(html.status.code(), Some(1));
+    assert!(String::from_utf8(html.stdout).unwrap().contains("two-way"));
+    args[3] = MARKER;
+    rejected(&args, PILOT);
+    rejected(&["infra", "assess", "--calls", "north", MARKER], PILOT);
 }

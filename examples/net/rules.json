@@ -1,0 +1,5 @@
+[
+  {"id":"916472","vlan":null,"protocol":"UDP","srcPort":null,"dstPortRange":"16384-19000","dscp":46},
+  {"vlan":100,"protocol":"UDP","srcPort":5000,"dstPortRange":"20000-21000","dscp":0},
+  {"vlan":100,"protocol":"TCP","srcPortRange":"70-80","dstPort":3000,"dscp":-1}
+]

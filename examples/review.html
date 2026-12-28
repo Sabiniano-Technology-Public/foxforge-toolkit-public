@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; script-src 'sha256-bgmosbWgc5zwN4wrV6RJls4OSXqgFePFrLq6Dop1zAI='">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voice quality review · FoxForge Toolkit</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f2;color:#152c31;font:1rem/1.55 system-ui,sans-serif}
+main{max-width:76rem;margin:auto;padding:clamp(1rem,4vw,3rem)}
+header,.actions,.filters,.top{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}
+header,.top{justify-content:space-between}
+header{font:700 .82rem ui-monospace,monospace;letter-spacing:.05em;padding-bottom:1.25rem;border-bottom:1px solid #bdcdca}
+header span{display:flex;align-items:center;gap:.6rem}
+svg{width:1.8rem;height:1.8rem}
+#mode{background:#d5eae2;color:#155446;padding:.4rem .75rem;border-radius:2rem}
+h1,h2,p{margin:0}
+h1{margin-top:1.5rem;font-size:clamp(2.1rem,5vw,3.6rem);line-height:1.05;letter-spacing:-.054em}
+h2{font-size:1.15rem;letter-spacing:-.025em}
+p{color:#44595c;font-size:.93rem;margin-top:.5rem}
+fieldset{margin:1rem 0 0;padding:0;border:none;min-width:0}
+button,input,select,.pick{font:inherit;color:inherit;font-size:.92rem;min-height:2.8rem;background:#fff;border:1px solid #acbfbd;border-radius:.6rem;padding:.5rem .8rem;max-width:100%}
+button,.pick,select,summary{cursor:pointer;font-weight:600}
+.pick{position:relative;display:inline-flex;align-items:center;overflow:hidden;background:#184f45;color:white;border:1px solid #184f45}
+.pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+button:hover:enabled,select:hover{background:#e5f0eb}
+.pick:hover{background:#123d35}
+button:disabled,.pick:has(input:disabled){opacity:.48;cursor:default}
+:focus-visible,.pick:focus-within{outline:3px solid #2468c0;outline-offset:3px}
+details{margin-top:.7rem}
+details .actions{margin-top:.5rem}
+#status{min-height:1.5rem;color:#155446}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.8rem}
+section,.summary div{border:1px solid #d7e1dd;background:#fff;border-radius:1rem;padding:1rem}
+section{margin-top:.95rem}
+.filters{margin:1.25rem 0 .8rem}
+label{display:flex;align-items:center;gap:.5rem;font-size:.92rem}
+.filters label{flex:1 1 14rem}
+label input,label select{flex:1;min-width:0}
+.summary div{font-size:.86rem;font-weight:600}
+strong{font-size:1.7rem;font-variant-numeric:tabular-nums;display:block;letter-spacing:-.045em}
+.blocked{color:#a02e2a}.hold{color:#835200}.review_required{color:#126650}
+#plot{display:flex;align-items:end;height:7rem;margin:1rem 0 .35rem;border-bottom:1px solid #a9bfbb;background:repeating-linear-gradient(0deg,transparent,transparent 1.65rem,#e6ecea 1.65rem,#e6ecea 1.7rem);gap:.4%}
+#plot:empty{display:none}
+#plot span{flex:1;max-width:3rem;text-align:center;min-width:0;border-radius:.25rem .25rem 0 0}
+#plot span:empty{background:currentColor;min-height:2px}
+.scroll{overflow:auto;margin-top:.8rem}
+table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;text-align:right;font-size:.88rem;white-space:nowrap}
+th,td{padding:.65rem .55rem;border-bottom:1px solid #dce5e3}
+th{color:#435e61;background:#eef4f2;font-size:.78rem}
+:is(th,td):nth-child(2),:is(th,td):nth-child(3){text-align:left}
+td:nth-child(3){font-weight:700}
+tr:hover{background:#f6faf9}
+#empty{padding:1rem 0}
+footer{font-size:.88rem;color:#405558;margin-top:1rem}
+@media(max-width:31rem){.summary{grid-template-columns:1fr 1fr}.summary div{padding:.7rem}.actions>*{flex-grow:1;justify-content:center}.top label{width:100%}}
+@media print{fieldset,.filters,.top label{display:none}main{padding:0}.scroll{overflow:visible}table{font-size:8pt}th,td{padding:.2rem}}
+</style>
+</head>
+<body>
+<main>
+<header><span><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#174d43" d="M1 2l10 6h10l10-6-4 18-11 10L5 20Z"/><path fill="#adedd4" d="M5 12l10 5 1 9-4-5Zm22 0-10 5-1 9 4-5Z"/></svg> FOXFORGE / TOOLKIT</span><span id="mode">Local review</span></header>
+<h1>Voice quality review</h1>
+<p>Compare one link or endpoint at a time, in measurement order. Import summaries from <code>foxforge qos</code> or try the fictional examples.</p>
+<noscript>This offline workspace needs JavaScript. The command line can evaluate reports without it.</noscript>
+<fieldset id="controls" aria-label="Report files and local data">
+  <div class="actions">
+    <label class="pick">Import JSON or gzip<input id="file" type="file" accept=".json,.gz,application/json,application/gzip"></label>
+    <button id="example">Try examples</button>
+    <button id="download" disabled>Export JSON</button>
+    <button id="zip" hidden disabled>Export gzip</button>
+    <button id="clear" disabled>Clear session</button>
+  </div>
+  <details id="raw" open hidden>
+    <summary>Assess a sanitized export with Rust</summary>
+    <p>Remove identifiers first. The browser checks the supplied observations only. Use the CLI to check an expected time window.</p>
+    <div class="actions">
+      <label>Evidence <select id="kind"><option value="1">Meraki uplink JSON</option><option value="4">Meraki MS switch rules JSON</option><option value="2">Measurements TSV</option><option value="3">Cisco or Teams calls TSV</option></select></label>
+      <label class="pick">Assess file<input id="rawfile" type="file" accept=".json,.tsv"></label>
+    </div>
+  </details>
+  <details id="protection" hidden>
+    <summary>Encrypted voice report backup</summary>
+    <p>Use a unique backup passphrase (16–256 characters). There is no recovery. Confirm it only when exporting. JSON, gzip and browser snapshots remain unencrypted.</p>
+    <div class="actions">
+      <label>Passphrase <input id="phrase" type="password" maxlength="256" autocomplete="new-password"></label>
+      <label>Confirm for export <input id="confirm-phrase" type="password" maxlength="256" autocomplete="new-password"></label>
+      <button id="seal" disabled>Export encrypted</button>
+      <label class="pick">Open encrypted<input id="unlock" type="file" accept=".ffq"></label>
+    </div>
+  </details>
+  <details>
+    <summary>Local files and browser storage</summary>
+    <div class="actions"><button id="pick" hidden>Link file</button><button id="reload" hidden disabled>Refresh file</button></div>
+    <p>Where available, link a local backup and refresh to read new rows. The file must start with the reports already here, in order.</p>
+    <p>Saving replaces one unencrypted snapshot in this browser. Only save sanitized reports on a trusted device. Export a file if local storage is unavailable.</p>
+    <div class="actions"><button id="save" disabled>Save snapshot</button><button id="load">Restore snapshot</button><button id="delete">Delete snapshot</button></div>
+  </details>
+  <p role="status" id="status">Session only until you save. No uploads.</p>
+</fieldset>
+<section hidden id="rules" aria-live="polite">
+  <div class="top"><h2>Meraki switch rules</h2><button id="close-rules">Dismiss</button></div>
+  <p id="rule-summary"></p><p id="rule-issues"></p>
+  <p>This separate check stays in memory. Backups contain voice reports only.</p>
+</section>
+<div class="filters">
+  <label>Source <select id="source"><option value="">All sources</option><option value="meraki">Meraki probes</option><option value="one-way">One-way media</option><option value="cisco">Cisco calls</option><option value="teams">Teams calls</option></select></label>
+  <label>Search <input type="search" id="search" maxlength="60" placeholder="Source, status or report #"></label>
+</div>
+<div class="summary" aria-live="polite">
+  <div>Reports shown<strong id="total">0 / 0</strong></div>
+  <div class="blocked">Blocked<strong id="blocked">0</strong></div>
+  <div class="hold">Hold<strong id="held">0</strong></div>
+  <div class="review_required">Needs review<strong id="review">0</strong></div>
+</div>
+<section>
+  <div class="top"><h2>Peak readings by report</h2><label>Metric <select id="metric"><option value="max_loss_percent">Packet loss (%)</option><option value="max_jitter_ms">Jitter (ms)</option><option value="max_probe_latency_ms">Probe delay (ms)</option><option value="max_one_way_ms">One-way delay (ms)</option></select></label></div>
+  <div id="plot" aria-hidden="true"></div><p id="caption"></p>
+</section>
+<section>
+  <h2>Evidence log</h2>
+  <p>Newest imports first. Each measurement is a maximum. A network probe cannot establish one-way audio delay.</p>
+  <div class="scroll" role="region" tabindex="0" aria-label="Scrollable report results">
+    <table aria-label="QoS reports"><thead><tr><th>#</th><th>Source</th><th>Decision</th><th>Samples</th><th>Incomplete</th><th>Violations</th><th>Probe ms</th><th>One-way ms</th><th>Jitter ms</th><th>Loss %</th><th>Inbound</th><th>Outbound</th></tr></thead><tbody id="records"></tbody></table>
+    <p id="empty">No matching reports. Import one or try the fictional examples.</p>
+  </div>
+</section>
+<footer>Reports can be edited. Verify their source, coverage and timing independently. No result authorizes a rollout.</footer>
+</main>
+<template id="engine"></template>
+<template id="samples">[{"schema":"foxforge.qos.v1","source":"meraki","decision":"review_required","authorized":false,"samples":2,"incomplete":0,"violations":0,"max_probe_latency_ms":45.6,"max_one_way_ms":null,"max_jitter_ms":8,"max_loss_percent":0.5,"inbound":"pending","outbound":"pending"},{"schema":"foxforge.qos.v1","source":"one-way","decision":"hold","authorized":false,"samples":2,"incomplete":1,"violations":0,"max_probe_latency_ms":null,"max_one_way_ms":110,"max_jitter_ms":21,"max_loss_percent":0.4,"inbound":"pending","outbound":"pending"},{"schema":"foxforge.qos.v1","source":"cisco","decision":"blocked","authorized":false,"samples":2,"incomplete":1,"violations":1,"max_probe_latency_ms":null,"max_one_way_ms":125,"max_jitter_ms":10,"max_loss_percent":0.5,"inbound":"pass","outbound":"fail"}]</template>
+<script>'use strict';
+
+// Every accepted field is scalar. Counting separators also rejects duplicate keys
+// that JSON.parse would otherwise silently overwrite.
+const fields = 'schema source decision authorized samples incomplete violations max_probe_latency_ms max_one_way_ms max_jitter_ms max_loss_percent inbound outbound'.split(' ');
+const sources = {meraki: 'Meraki', 'one-way': 'One-way', cisco: 'Cisco', teams: 'Teams'};
+const limit = 131072;
+
+function check(ok) {
+  if (!ok) throw new Error('Invalid report');
+}
+
+function validate(r) {
+  check(r && Object.keys(r).length === fields.length && fields.every(key => Object.hasOwn(r, key)));
+  check(r.schema === 'foxforge.qos.v1' && r.authorized === false && typeof r.source === 'string' && Object.hasOwn(sources, r.source));
+  const probe = r.source === 'meraki';
+  const calls = r.source === 'cisco' || r.source === 'teams';
+  const count = (n, bound) => Number.isInteger(n) && n >= 0 && n <= bound;
+  check(count(r.samples, 4096) && count(r.incomplete, r.samples) && count(r.violations, r.samples));
+  check(probe || r.samples > 0);
+  check((probe ? r.max_one_way_ms : r.max_probe_latency_ms) === null);
+  const delay = probe ? r.max_probe_latency_ms : r.max_one_way_ms;
+  const metrics = [delay, r.max_jitter_ms, r.max_loss_percent];
+  metrics.forEach((v, i) => {
+    if (v === null) check(r.incomplete === r.samples);
+    else check(r.samples && Number.isFinite(v) && v >= 0 && v <= (i === 2 ? 100 : 60000));
+  });
+  const directions = [r.inbound, r.outbound];
+  check(directions.every(d => calls ? ['pass','pending','fail'].includes(d) : d === 'pending'));
+  const failures = directions.filter(d => d === 'fail').length;
+  const measuredFailure = (!probe && delay > 150) || r.max_jitter_ms >= 30 || r.max_loss_percent >= 1;
+  check((r.violations > 0) === (failures > 0 || measuredFailure));
+  if (calls) {
+    check((failures > 0) === (r.violations > 0) && failures <= r.violations);
+    const passed = directions.filter(d => d === 'pass').length;
+    check(passed <= r.samples - Math.max(r.incomplete, r.violations));
+    if (!failures) {
+      if (r.incomplete) check(directions.includes('pending'));
+      if (!r.incomplete) check(passed > 0);
+    }
+  }
+  const missing = !r.samples || r.incomplete || (calls && directions.includes('pending'));
+  check(r.decision === (r.violations ? 'blocked' : missing ? 'hold' : 'review_required'));
+}
+
+function parse(text, existing = 0) {
+  check(typeof text === 'string' && text.length <= limit && !/[^\t\r\n -~]/.test(text));
+  const parsed = JSON.parse(text);
+  const rows = Array.isArray(parsed) ? parsed : [parsed];
+  check(rows.length && rows.length + existing <= 200);
+  check(text.split(':').length - 1 === rows.length * fields.length);
+  rows.forEach(validate);
+  return rows;
+}
+
+async function readReports(file, existing = 0) {
+  check(file.size > 0 && file.size <= limit);
+  const bytes = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+  let stream = file.stream();
+  if (bytes[0] === 31 && bytes[1] === 139) {
+    stream = stream.pipeThrough(new DecompressionStream('gzip'));
+  }
+  const reader = stream.getReader();
+  const out = new Uint8Array(limit);
+  let size = 0;
+  try {
+    for (;;) {
+      const {value, done} = await reader.read();
+      if (done) break;
+      check(size + value.length <= limit);
+      out.set(value, size);
+      size += value.length;
+    }
+  } finally { await reader.cancel(); }
+  return parse(new TextDecoder('utf-8', {fatal:true}).decode(out.subarray(0, size)), existing);
+}
+
+async function archive(rows, gzip) {
+  const text = JSON.stringify(rows);
+  const raw = new Blob([text], {type:'application/json'});
+  if (!gzip) return raw;
+  const compressed = raw.stream().pipeThrough(new CompressionStream('gzip'));
+  return new Blob([await new Response(compressed).arrayBuffer()], {type:'application/gzip'});
+}
+
+// FFQ1 fixes the algorithm parameters. No imported field controls the work factor.
+const signature = new TextEncoder().encode('FFQ1');
+async function backupKey(phrase, salt) {
+  check(typeof phrase === 'string' && phrase.length >= 16 && phrase.length <= 256);
+  const bytes = new TextEncoder().encode(phrase);
+  const material = await crypto.subtle.importKey('raw', bytes, 'PBKDF2', false, ['deriveKey']);
+  bytes.fill(0);
+  return crypto.subtle.deriveKey({name:'PBKDF2', hash:'SHA-256', salt, iterations:600000},
+    material, {name:'AES-GCM', length:256}, false, ['encrypt', 'decrypt']);
+}
+
+async function seal(rows, phrase) {
+  const plain = JSON.stringify(rows);
+  parse(plain);
+  const header = crypto.getRandomValues(new Uint8Array(32));
+  header.set(signature);
+  const key = await backupKey(phrase, header.slice(4, 20));
+  const data = await crypto.subtle.encrypt(
+    {name:'AES-GCM', iv:header.slice(20), additionalData:header}, key, new TextEncoder().encode(plain));
+  return new Blob([header, data], {type:'application/octet-stream'});
+}
+
+async function unseal(file, phrase, existing = 0) {
+  check(file.size > 48 && file.size <= limit + 48);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  check(signature.every((b,i) => bytes[i] === b));
+  const key = await backupKey(phrase, bytes.slice(4, 20));
+  const plain = await crypto.subtle.decrypt(
+    {name:'AES-GCM', iv:bytes.slice(20, 32), additionalData:bytes.slice(0, 32)}, key, bytes.slice(32));
+  return parse(new TextDecoder('utf-8', {fatal:true}).decode(plain), existing);
+}
+
+async function follow(rows, file) {
+  const next = await readReports(file);
+  check(next.length >= rows.length);
+  check(rows.every((row, i) => fields.every(f => row[f] === next[i][f])));
+  return next;
+}
+
+function coalesce(work, onError) {
+  let pending = false, running;
+  return () => {
+    pending = true;
+    if (!running) running = Promise.resolve().then(async () => {
+      try {
+        while (pending) {
+          pending = false;
+          try { await work(); }
+          catch { onError(); }
+        }
+      } finally { running = undefined; }
+    });
+    return running;
+  };
+}
+
+function filter(rows, source, search) {
+  const terms = search.trim().toLowerCase().split(/\s+/);
+  return rows.map((r, i) => ({...r, id: i + 1})).filter(r => {
+    const calls = r.source === 'cisco' || r.source === 'teams';
+    const label = ['#' + r.id, r.source, r.decision.replace('_', ' '), calls ? r.inbound + ' ' + r.outbound : ''].join(' ');
+    return (!source || source === r.source) && terms.every(t => label.includes(t));
+  });
+}
+
+function prepare(rows, metric) {
+  return rows.slice(-50).map(r => ({id: r.id, value: r[metric], state: r.decision}));
+}
+
+function stored(action, contents) {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('foxforge-qos-v1', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('reviews');
+    let blocked = false;
+    req.onerror = req.onblocked = () => {
+      blocked = true;
+      reject(new Error('Storage unavailable'));
+    };
+    req.onsuccess = () => {
+      const db = req.result;
+      if (blocked) return db.close();
+      try {
+        const tx = db.transaction('reviews', action === 'load' ? 'readonly' : 'readwrite');
+        const store = tx.objectStore('reviews');
+        const op = action === 'save' ? store.put(contents, 'latest') :
+          action === 'load' ? store.get('latest') : store.delete('latest');
+        tx.oncomplete = () => resolve(op.result);
+        tx.onabort = () => reject(new Error('Storage transaction failed'));
+      } catch (e) { reject(e); }
+      finally { db.close(); }
+    };
+  });
+}
+
+async function assessFile(encoded, file, kind) {
+  check(file.size > 0 && file.size <= (kind === 1 ? 1048576 : 65536));
+  const moduleBytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+  const {instance} = await WebAssembly.instantiate(moduleBytes, {});
+  const api = instance.exports;
+  const input = api.reserve_input(file.size);
+  check(input > 0);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  check(bytes.length === file.size);
+  new Uint8Array(api.memory.buffer, input, bytes.length).set(bytes);
+  const length = api.assess_input(kind);
+  check(length > 0 && length < 1024);
+  const result = new Uint8Array(api.memory.buffer, api.output_address(), length);
+  const text = new TextDecoder('utf-8', {fatal:true}).decode(result);
+  if (kind !== 4) return parse(text)[0];
+  const rules = JSON.parse(text);
+  check(rules.schema === 'foxforge.meraki-rules.v1' && rules.authorized === false);
+  return rules;
+}
+
+function start() {
+  const byId = id => document.getElementById(id);
+  const source = byId('source'), query = byId('search'), metric = byId('metric');
+  const file = byId('file'), status = byId('status'), controls = byId('controls');
+  const table = byId('records'), plot = byId('plot'), text = byId('caption');
+  let rows = [], demo = false, handle;
+  const password = byId('phrase'), confirmPhrase = byId('confirm-phrase'), unlock = byId('unlock');
+  byId('protection').hidden = !globalThis.crypto?.subtle;
+  function resetPhrase() {
+    password.value = confirmPhrase.value = '';
+  }
+  byId('protection').ontoggle = e => { if (!e.target.open) resetPhrase(); };
+  const rules = byId('rules');
+  function dismissRules() {
+    rules.hidden = true;
+    byId('rule-summary').textContent = byId('rule-issues').textContent = '';
+  }
+  byId('close-rules').onclick = dismissRules;
+  function showRules(r) {
+    byId('rule-summary').textContent = [
+      r.decision === 'hold' ? 'Hold' : 'Human review required', r.rules + ' rules',
+      r.distinct_vlans + ' specific VLANs', r.trust + ' trust incoming DSCP',
+      r.mark_46 + ' mark 46', r.mark_zero + ' mark 0'
+    ].join(' · ');
+    byId('rule-issues').textContent = r.ambiguous + ' ambiguous, ' + r.duplicate_pairs +
+      ' duplicate pairs, ' + r.action_overlaps + ' overlapping pairs with different actions. ' +
+      (r.first_pair ? 'Check rows ' + r.first_pair.join(' and ') + ' first. ' : '') +
+      'Verify switch rule order separately.';
+    rules.hidden = false;
+  }
+  const engine = byId('engine').content.textContent;
+  const rawfile = byId('rawfile');
+  byId('raw').hidden = !engine || typeof WebAssembly === 'undefined';
+  const pick = byId('pick'), reload = byId('reload'), zip = byId('zip');
+  pick.hidden = reload.hidden = typeof window.showOpenFilePicker !== 'function';
+  zip.hidden = typeof CompressionStream !== 'function';
+  const titles = {review_required: 'Review', hold: 'Hold', blocked: 'Blocked'};
+  const metrics = {max_loss_percent: '%', max_jitter_ms: 'ms', max_one_way_ms: 'ms', max_probe_latency_ms: 'ms'};
+
+  function draw(found) {
+    plot.replaceChildren();
+    if (!source.value && new Set(found.map(r => r.source)).size > 1) {
+      text.textContent = 'Select a single source to compare summaries.';
+      return;
+    }
+    const points = prepare(found, metric.value);
+    const peak = Math.max(...points.map(p => p.value ?? -1));
+    if (peak < 0) {
+      text.textContent = found.length ? 'This metric has no readings here.' : 'No matching reports.';
+      return;
+    }
+    text.textContent = 'Peak ' + peak + ' ' + metrics[metric.value] + ' · Last ' + points.length +
+      ' matching reports in import order. A dash means no reading.';
+    for (const p of points) {
+      const bar = document.createElement('span');
+      bar.title = '#' + p.id + ' · ' + (p.value ?? 'Missing');
+      bar.className = p.state;
+      if (p.value === null) bar.textContent = '–';
+      else bar.style.height = (peak ? p.value / peak * 100 : 0) + '%';
+      plot.append(bar);
+    }
+  }
+
+  function render() {
+    const found = filter(rows, source.value, query.value);
+    byId('mode').textContent = demo ? 'Fictional examples' : 'Local review';
+    byId('total').textContent = found.length + ' / ' + rows.length;
+    byId('blocked').textContent = found.filter(r => r.decision === 'blocked').length;
+    byId('held').textContent = found.filter(r => r.decision === 'hold').length;
+    byId('review').textContent = found.filter(r => r.decision === 'review_required').length;
+    byId('clear').disabled = !rows.length;
+    reload.disabled = !handle;
+    pick.disabled = demo;
+    unlock.disabled = demo;
+    byId('seal').disabled = byId('download').disabled = zip.disabled = byId('save').disabled = demo || !rows.length;
+    byId('example').disabled = !!rows.length;
+    rawfile.disabled = file.disabled = demo;
+    byId('empty').hidden = found.length > 0;
+    table.replaceChildren();
+    for (const r of found.slice().reverse()) {
+      const tr = document.createElement('tr');
+      const calls = r.source === 'cisco' || r.source === 'teams';
+      const values = [r.id, sources[r.source], titles[r.decision], r.samples, r.incomplete,
+        r.violations, r.max_probe_latency_ms, r.max_one_way_ms, r.max_jitter_ms, r.max_loss_percent,
+        calls ? r.inbound : null, calls ? r.outbound : null];
+      values.forEach((value, i) => {
+        const cell = tr.insertCell();
+        cell.textContent = value ?? '–';
+        if (i === 2) cell.className = r.decision;
+      });
+      table.append(tr);
+    }
+    draw(found);
+  }
+
+  function load(next, message, synthetic = false) {
+    dismissRules();
+    resetPhrase();
+    rows = next;
+    handle = undefined;
+    demo = synthetic;
+    source.value = query.value = '';
+    status.textContent = message;
+    render();
+  }
+  rawfile.onchange = async () => {
+    const chosen = rawfile.files[0];
+    if (!chosen || demo) return;
+    rawfile.value = '';
+    dismissRules();
+    controls.disabled = true;
+    try {
+      const kind = Number(byId('kind').value);
+      check(kind === 4 || rows.length < 200);
+      const report = await assessFile(engine, chosen, kind);
+      if (kind === 4) {
+        showRules(report);
+        status.textContent = 'Switch rule audit complete. Voice reports are unchanged.';
+        return;
+      }
+      load([...rows, report], 'Assessed locally. Only the summary was added.');
+    } catch {
+      status.textContent = 'Nothing added. Check format, size, session limit and browser support for WebAssembly.';
+    } finally { controls.disabled = false; }
+  };
+  file.onchange = async () => {
+    const chosen = file.files[0];
+    if (!chosen || demo) return;
+    file.value = '';
+    controls.disabled = true;
+    try {
+      const more = await readReports(chosen, rows.length);
+      load(rows.concat(more), 'Added ' + more.length + ' report(s). Save or export to keep your changes.');
+    } catch {
+      status.textContent = 'Nothing added. Select a valid FoxForge QoS report or backup up to 128 KiB. Limit 200 reports.';
+    } finally { controls.disabled = false; }
+  };
+  byId('example').onclick = () => {
+    load(parse(byId('samples').content.textContent), 'Clear these fictional reports before importing your own.', true);
+  };
+  byId('clear').onclick = () => {
+    if (demo || confirm('Discard this session? The saved snapshot will stay in this browser.')) {
+      load([], 'Session cleared.');
+    }
+  };
+  unlock.onchange = async () => {
+    const file = unlock.files[0];
+    if (!file || demo) return;
+    unlock.value = '';
+    controls.disabled = true;
+    try {
+      const more = await unseal(file, password.value, rows.length);
+      load(rows.concat(more), 'Opened encrypted backup. Reports are now in memory.');
+    } catch {
+      status.textContent = 'Nothing added. Check the backup, passphrase and session limit.';
+    } finally { resetPhrase(); controls.disabled = false; }
+  };
+  async function download(gzip, protect = false) {
+    controls.disabled = true;
+    try {
+      parse(JSON.stringify(rows));
+      const a = document.createElement('a');
+      if (protect) check(password.value === confirmPhrase.value);
+      const data = protect ? await seal(rows, password.value) : await archive(rows, gzip);
+      a.href = URL.createObjectURL(data);
+      a.download = 'foxforge-review.local.' + (protect ? 'ffq' : gzip ? 'json.gz' : 'json');
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      status.textContent = protect ? 'Encrypted download requested. Verify it before clearing.' : 'Unencrypted download requested.';
+    } catch {
+      status.textContent = protect ? 'No export. Check the two passphrases and Web Crypto support.' : 'Export failed.';
+    } finally { resetPhrase(); controls.disabled = false; }
+  }
+  byId('download').onclick = () => download(false);
+  zip.onclick = () => download(true);
+  byId('seal').onclick = () => download(false, true);
+  const refresh = coalesce(async () => {
+    controls.disabled = true;
+    try {
+      const next = await follow(rows, await handle.getFile());
+      const count = next.length - rows.length;
+      rows = next;
+      render();
+      status.textContent = 'Checked local file. Added ' + count + ' new report(s).';
+    } finally { controls.disabled = false; }
+  }, () => {
+    status.textContent = 'Session unchanged. Check file permissions, format and the order of previous reports.';
+  });
+  pick.onclick = async () => {
+    controls.disabled = true;
+    try {
+      const [chosen] = await window.showOpenFilePicker({multiple:false});
+      handle = chosen;
+      await refresh();
+      reload.disabled = false;
+    } catch { status.textContent = 'No new file selected.'; }
+    finally { controls.disabled = false; }
+  };
+  reload.onclick = refresh;
+  for (const action of ['save', 'load', 'delete']) {
+    byId(action).onclick = async () => {
+      const warning = {save: 'Store all reports unencrypted and replace any previous snapshot?',
+        load: 'Replace your current session from browser storage?', delete: 'Delete the saved snapshot? The current session will stay open.'};
+      if (!confirm(warning[action])) return;
+      controls.disabled = true;
+      try {
+        const raw = await stored(action, JSON.stringify(rows));
+        if (action === 'load') {
+          if (raw === undefined) status.textContent = 'No snapshot saved in this browser.';
+          else load(parse(raw), 'Saved snapshot restored.');
+        } else status.textContent = action === 'save' ? 'Saved in this browser.' : 'Saved snapshot deleted.';
+      } catch {
+        status.textContent = 'Storage unavailable or invalid. Use a JSON backup instead.';
+      } finally { controls.disabled = false; }
+    };
+  }
+  query.oninput = source.onchange = metric.onchange = render;
+  render();
+}
+
+if (typeof document !== 'undefined') start();
+else if (typeof module !== 'undefined') module.exports = {parse, filter, prepare, readReports, archive, follow, coalesce, assessFile, seal, unseal};
+</script>
+</body>
+</html>
+

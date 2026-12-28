@@ -31,3 +31,15 @@ Use UTF-8 tab-separated text, one header and one line per distinct site. Files m
 A failed check blocks (1), even with a full headcount. Pending checks, missing sites or people hold (2). Complete evidence requests human review (0). Unknown fields, duplicate sites, impossible totals and malformed input are errors (64). A missing field is malformed, whereas a missing row leaves the wave on hold. JSON includes both scope totals and site results. All assessments set `authorized` to false.
 
 This tool checks the supplied counts and outcomes. It cannot verify identities, unique employees across sites, freshness or authenticity. Match the wave ID and site list against the approved plan. In the [FOX Framework](https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public), attach the report to a review task and record the decision, reviewer and recovery owner separately.
+
+## Include saved link and call observations
+
+Use the [QoS guide](../docs/qos.md) to prepare a sanitized Meraki device history and test calls. Supply the intended UTC window and map each file to a site in the roster. Check these associations independently. FoxForge cannot recover identities from a redacted file.
+
+```sh
+foxforge infra assess --format html \
+  --meraki north 2026-01-01T00:00:00Z 2026-01-01T00:02:00Z examples/qos/meraki.json \
+  --calls south examples/qos/calls.tsv < fixtures/infra-pilot.tsv > review.local.html
+```
+
+The example exits 1 because the outbound test at south failed. You can repeat the two options for up to 32 local files. Meraki device intervals constrain Network. Call tests constrain Inbound and Outbound separately. Missing coverage or a missing call direction changes a pass to pending. Any observed failure takes precedence. Successful readings never clear pending or failed roster results. The same rules apply to HTML and JSON. An unknown site, unreadable file or malformed input rejects the whole report.

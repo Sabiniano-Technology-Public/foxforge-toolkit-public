@@ -6,3 +6,40 @@ rust-version = "1.85"
 license = "MIT"
 publish = false
 description = "Offline rollout reviews, pull request assessments and Git guardrails"
+default-run = "foxforge"
+
+[features]
+default = []
+adapter-meraki = []
+adapter-cloud = []
+adapter-endpoint = []
+adapter-ledger = []
+adapter-witness = []
+
+[[bin]]
+name = "foxforge-meraki"
+path = "adapters/meraki.rs"
+required-features = ["adapter-meraki"]
+
+[[bin]]
+name = "foxforge-cloud"
+path = "adapters/cloud.rs"
+required-features = ["adapter-cloud"]
+
+[[bin]]
+name = "foxforge-endpoint"
+path = "adapters/endpoint.rs"
+required-features = ["adapter-endpoint"]
+
+[[bin]]
+name = "foxforge-ledger"
+path = "adapters/ledger.rs"
+required-features = ["adapter-ledger"]
+
+[[bin]]
+name = "foxforge-witness"
+path = "adapters/witness.rs"
+required-features = ["adapter-witness"]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(fake_curl)"] }

@@ -1,0 +1,6 @@
+foxquorum-v1	change-007	3	2	2
+member	reviewer-001
+member	reviewer-002
+member	reviewer-003
+vote	change-007	reviewer-001	approve
+vote	change-007	reviewer-003	approve

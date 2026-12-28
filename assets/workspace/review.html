@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; script-src 'sha256-bgmosbWgc5zwN4wrV6RJls4OSXqgFePFrLq6Dop1zAI='">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voice quality review · FoxForge Toolkit</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f2;color:#152c31;font:1rem/1.55 system-ui,sans-serif}
+main{max-width:76rem;margin:auto;padding:clamp(1rem,4vw,3rem)}
+header,.actions,.filters,.top{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}
+header,.top{justify-content:space-between}
+header{font:700 .82rem ui-monospace,monospace;letter-spacing:.05em;padding-bottom:1.25rem;border-bottom:1px solid #bdcdca}
+header span{display:flex;align-items:center;gap:.6rem}
+svg{width:1.8rem;height:1.8rem}
+#mode{background:#d5eae2;color:#155446;padding:.4rem .75rem;border-radius:2rem}
+h1,h2,p{margin:0}
+h1{margin-top:1.5rem;font-size:clamp(2.1rem,5vw,3.6rem);line-height:1.05;letter-spacing:-.054em}
+h2{font-size:1.15rem;letter-spacing:-.025em}
+p{color:#44595c;font-size:.93rem;margin-top:.5rem}
+fieldset{margin:1rem 0 0;padding:0;border:none;min-width:0}
+button,input,select,.pick{font:inherit;color:inherit;font-size:.92rem;min-height:2.8rem;background:#fff;border:1px solid #acbfbd;border-radius:.6rem;padding:.5rem .8rem;max-width:100%}
+button,.pick,select,summary{cursor:pointer;font-weight:600}
+.pick{position:relative;display:inline-flex;align-items:center;overflow:hidden;background:#184f45;color:white;border:1px solid #184f45}
+.pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+button:hover:enabled,select:hover{background:#e5f0eb}
+.pick:hover{background:#123d35}
+button:disabled,.pick:has(input:disabled){opacity:.48;cursor:default}
+:focus-visible,.pick:focus-within{outline:3px solid #2468c0;outline-offset:3px}
+details{margin-top:.7rem}
+details .actions{margin-top:.5rem}
+#status{min-height:1.5rem;color:#155446}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.8rem}
+section,.summary div{border:1px solid #d7e1dd;background:#fff;border-radius:1rem;padding:1rem}
+section{margin-top:.95rem}
+.filters{margin:1.25rem 0 .8rem}
+label{display:flex;align-items:center;gap:.5rem;font-size:.92rem}
+.filters label{flex:1 1 14rem}
+label input,label select{flex:1;min-width:0}
+.summary div{font-size:.86rem;font-weight:600}
+strong{font-size:1.7rem;font-variant-numeric:tabular-nums;display:block;letter-spacing:-.045em}
+.blocked{color:#a02e2a}.hold{color:#835200}.review_required{color:#126650}
+#plot{display:flex;align-items:end;height:7rem;margin:1rem 0 .35rem;border-bottom:1px solid #a9bfbb;background:repeating-linear-gradient(0deg,transparent,transparent 1.65rem,#e6ecea 1.65rem,#e6ecea 1.7rem);gap:.4%}
+#plot:empty{display:none}
+#plot span{flex:1;max-width:3rem;text-align:center;min-width:0;border-radius:.25rem .25rem 0 0}
+#plot span:empty{background:currentColor;min-height:2px}
+.scroll{overflow:auto;margin-top:.8rem}
+table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;text-align:right;font-size:.88rem;white-space:nowrap}
+th,td{padding:.65rem .55rem;border-bottom:1px solid #dce5e3}
+th{color:#435e61;background:#eef4f2;font-size:.78rem}
+:is(th,td):nth-child(2),:is(th,td):nth-child(3){text-align:left}
+td:nth-child(3){font-weight:700}
+tr:hover{background:#f6faf9}
+#empty{padding:1rem 0}
+footer{font-size:.88rem;color:#405558;margin-top:1rem}
+@media(max-width:31rem){.summary{grid-template-columns:1fr 1fr}.summary div{padding:.7rem}.actions>*{flex-grow:1;justify-content:center}.top label{width:100%}}
+@media print{fieldset,.filters,.top label{display:none}main{padding:0}.scroll{overflow:visible}table{font-size:8pt}th,td{padding:.2rem}}
+</style>
+</head>
+<body>
+<main>
+<header><span><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#174d43" d="M1 2l10 6h10l10-6-4 18-11 10L5 20Z"/><path fill="#adedd4" d="M5 12l10 5 1 9-4-5Zm22 0-10 5-1 9 4-5Z"/></svg> FOXFORGE / TOOLKIT</span><span id="mode">Local review</span></header>
+<h1>Voice quality review</h1>
+<p>Compare one link or endpoint at a time, in measurement order. Import summaries from <code>foxforge qos</code> or try the fictional examples.</p>
+<noscript>This offline workspace needs JavaScript. The command line can evaluate reports without it.</noscript>
+<fieldset id="controls" aria-label="Report files and local data">
+  <div class="actions">
+    <label class="pick">Import JSON or gzip<input id="file" type="file" accept=".json,.gz,application/json,application/gzip"></label>
+    <button id="example">Try examples</button>
+    <button id="download" disabled>Export JSON</button>
+    <button id="zip" hidden disabled>Export gzip</button>
+    <button id="clear" disabled>Clear session</button>
+  </div>
+  <details id="raw" open hidden>
+    <summary>Assess a sanitized export with Rust</summary>
+    <p>Remove identifiers first. The browser checks the supplied observations only. Use the CLI to check an expected time window.</p>
+    <div class="actions">
+      <label>Evidence <select id="kind"><option value="1">Meraki uplink JSON</option><option value="4">Meraki MS switch rules JSON</option><option value="2">Measurements TSV</option><option value="3">Cisco or Teams calls TSV</option></select></label>
+      <label class="pick">Assess file<input id="rawfile" type="file" accept=".json,.tsv"></label>
+    </div>
+  </details>
+  <details id="protection" hidden>
+    <summary>Encrypted voice report backup</summary>
+    <p>Use a unique backup passphrase (16–256 characters). There is no recovery. Confirm it only when exporting. JSON, gzip and browser snapshots remain unencrypted.</p>
+    <div class="actions">
+      <label>Passphrase <input id="phrase" type="password" maxlength="256" autocomplete="new-password"></label>
+      <label>Confirm for export <input id="confirm-phrase" type="password" maxlength="256" autocomplete="new-password"></label>
+      <button id="seal" disabled>Export encrypted</button>
+      <label class="pick">Open encrypted<input id="unlock" type="file" accept=".ffq"></label>
+    </div>
+  </details>
+  <details>
+    <summary>Local files and browser storage</summary>
+    <div class="actions"><button id="pick" hidden>Link file</button><button id="reload" hidden disabled>Refresh file</button></div>
+    <p>Where available, link a local backup and refresh to read new rows. The file must start with the reports already here, in order.</p>
+    <p>Saving replaces one unencrypted snapshot in this browser. Only save sanitized reports on a trusted device. Export a file if local storage is unavailable.</p>
+    <div class="actions"><button id="save" disabled>Save snapshot</button><button id="load">Restore snapshot</button><button id="delete">Delete snapshot</button></div>
+  </details>
+  <p role="status" id="status">Session only until you save. No uploads.</p>
+</fieldset>
+<section hidden id="rules" aria-live="polite">
+  <div class="top"><h2>Meraki switch rules</h2><button id="close-rules">Dismiss</button></div>
+  <p id="rule-summary"></p><p id="rule-issues"></p>
+  <p>This separate check stays in memory. Backups contain voice reports only.</p>
+</section>
+<div class="filters">
+  <label>Source <select id="source"><option value="">All sources</option><option value="meraki">Meraki probes</option><option value="one-way">One-way media</option><option value="cisco">Cisco calls</option><option value="teams">Teams calls</option></select></label>
+  <label>Search <input type="search" id="search" maxlength="60" placeholder="Source, status or report #"></label>
+</div>
+<div class="summary" aria-live="polite">
+  <div>Reports shown<strong id="total">0 / 0</strong></div>
+  <div class="blocked">Blocked<strong id="blocked">0</strong></div>
+  <div class="hold">Hold<strong id="held">0</strong></div>
+  <div class="review_required">Needs review<strong id="review">0</strong></div>
+</div>
+<section>
+  <div class="top"><h2>Peak readings by report</h2><label>Metric <select id="metric"><option value="max_loss_percent">Packet loss (%)</option><option value="max_jitter_ms">Jitter (ms)</option><option value="max_probe_latency_ms">Probe delay (ms)</option><option value="max_one_way_ms">One-way delay (ms)</option></select></label></div>
+  <div id="plot" aria-hidden="true"></div><p id="caption"></p>
+</section>
+<section>
+  <h2>Evidence log</h2>
+  <p>Newest imports first. Each measurement is a maximum. A network probe cannot establish one-way audio delay.</p>
+  <div class="scroll" role="region" tabindex="0" aria-label="Scrollable report results">
+    <table aria-label="QoS reports"><thead><tr><th>#</th><th>Source</th><th>Decision</th><th>Samples</th><th>Incomplete</th><th>Violations</th><th>Probe ms</th><th>One-way ms</th><th>Jitter ms</th><th>Loss %</th><th>Inbound</th><th>Outbound</th></tr></thead><tbody id="records"></tbody></table>
+    <p id="empty">No matching reports. Import one or try the fictional examples.</p>
+  </div>
+</section>
+<footer>Reports can be edited. Verify their source, coverage and timing independently. No result authorizes a rollout.</footer>
+</main>
+<template id="engine"></template>
+<template id="samples">[{{samples}}]</template>
+<script>{{runtime}}</script>
+</body>
+</html>
