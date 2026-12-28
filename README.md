@@ -30,6 +30,9 @@ The sample probe peaks at **45.6 ms** of delay, **8 ms** of jitter and **0.5%** 
 | Check a path, RTCP report or review policy | [Network evidence](docs/net.md) · [Policy evidence](docs/policy.md) |
 | Add a separate reader | [Meraki](docs/meraki-adapter.md) · [AWS, Azure and Entra](docs/cloud-adapter.md) · [Linux](docs/endpoint-adapter.md) |
 | Check saved financial or review records | [Ledger reconciliation](docs/ledger-adapter.md) · [Detached review signatures](docs/witness.md) |
+| Run optional jobs or storage | [Signed plugins and workers](docs/runtime.md) · [Search, lake exports and synchronization](docs/storage.md) |
+| Exercise local security workflows | [TLS vault](docs/vault.md) · [TPM](docs/tpm.md) · [Threshold signing and development wallets](docs/signing.md) · [Devnet balances](docs/balance.md) |
+| Check network or endpoint behavior | [Protocol lab](docs/protocol.md) · [Native clients](docs/platform.md) · [Disposable platform controls](docs/lab.md) |
 
 See the [complete capability matrix](docs/coverage.md) for optional builds and open work. Keep real exports, journals and credentials out of source control. Use the CLI in a private directory.
 

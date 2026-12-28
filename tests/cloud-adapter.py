@@ -18,7 +18,7 @@ graph = [
     "rest", "--method", "get", "--url",
     "https://graph.microsoft.com/v1.0/users?$select=accountEnabled&$top=999",
     "--query",
-    "!contains(keys(@), '@odata.nextLink') && !contains(keys(@), 'error') && map(&accountEnabled, value)",
+    "!contains(keys(@), 'error') && [contains(keys(@), '@odata.nextLink'), \"@odata.nextLink\", map(&accountEnabled, value)]",
     "--output", "json",
 ]
 shim = r"""
@@ -40,10 +40,12 @@ else:
     assert os.environ["AZURE_EXTENSION_USE_DYNAMIC_INSTALL"] == "no"
     assert os.environ["AZURE_AUTO_UPGRADE_ENABLE"] == "no"
     assert "AWS_PROFILE" not in os.environ
-with (home / "called").open("x") as f:
-    json.dump([name, *sys.argv[1:]], f)
-mode = (home / "mode").read_text()
-sys.stdout.buffer.write((home / "output").read_bytes())
+called = home / "called"
+index = len(called.read_text().splitlines()) if called.exists() else 0
+with called.open("a") as f:
+    print(json.dumps([name, *sys.argv[1:]]), file=f)
+mode = (home / "mode").read_text().splitlines()[index]
+sys.stdout.buffer.write((home / str(index)).read_bytes())
 sys.stdout.buffer.flush()
 if mode == "timeout":
     time.sleep(10)
@@ -54,11 +56,17 @@ elif mode == "warning":
 """
 
 
-def check(args, data=b"", status=64, mode="ok", invoked=True):
+def page(rows, url=None):
+    return json.dumps([url is not None, url, rows]).encode() + b"\n"
+
+
+def check(args, data=b"", status=64, mode="ok", invoked=True, more=()):
     called = home / "called"
     called.unlink(missing_ok=True)
-    (home / "output").write_bytes(data)
-    (home / "mode").write_text(mode)
+    (home / "0").write_bytes(data)
+    for index, (_, body, _) in enumerate(more, 1):
+        (home / str(index)).write_bytes(body)
+    (home / "mode").write_text("\n".join([mode, *(m for _, _, m in more)]))
     result = subprocess.run([binary, *args.split()], cwd=home, env=env,
                             input=b"private-marker", capture_output=True, timeout=5)
     assert result.returncode == status, (args, result.returncode)
@@ -67,7 +75,9 @@ def check(args, data=b"", status=64, mode="ok", invoked=True):
     if invoked:
         tool = "aws" if " aws " in args else "az"
         query = graph if " entra " in args else commands[tool]
-        assert json.loads(called.read_text()) == [tool, *query]
+        expected = [[tool, *query]]
+        expected.extend([tool, *graph[:4], url, *graph[5:]] for url, _, _ in more)
+        assert [json.loads(line) for line in called.read_text().splitlines()] == expected
     if status == 64:
         assert not result.stdout and result.stderr
         if mode == "timeout":
@@ -120,20 +130,42 @@ with TemporaryDirectory() as tmp:
     check(aws, data, mode="error")
     check(aws, data, mode="warning")
     check("--live entra", invoked=False)
-    check("--live entra --expect 1000", invoked=False)
-    accounts = b"[\r\n  true,\r\n  false\r\n]\r\n"
+    check("--live entra --expect 13105", invoked=False)
+    accounts = b"[\r\n false,\r\n null,\r\n [true, false]\r\n]\r\n"
     c = check(entra + " --expect-active 1", accounts, 0)
     assert c["metrics"]["enabled"] == 1 and c["metrics"]["disabled"] == 1
     check(entra + " --expect-active 2", accounts, 2)
-    check(entra, b"[true]\n", 2)
-    assert check(entra, b"[false, null]\n", 2)["metrics"]["unknown"] == 1
-    # The projected result of a paginated page or Graph error is a scalar false.
-    for output in (b"false\n", b"[]\n", b"[1, false]\n", b'["true", false]\n',
-                   b"[tr ue,null]\n", b"[true,]\n", b"[true,false]\n[]\n",
-                   b'{"@odata.nextLink":"private-marker","value":[true,false]}\n',
-                   b'["private-marker"]\n', json.dumps([True] * 1000).encode() + b"\n"):
+    check(entra, page([True]), 2)
+    assert check(entra, page([False, None]), 2)["metrics"]["unknown"] == 1
+    for output in (b"false\n", page([]), page([1, False]), page(["true", False]),
+                   b"[false,null,[tr ue,null]]\n", b"[false,null,[true,]]\n",
+                   b"[true,null,[true,false]]\n", b"[false,\"\",[true,false]]\n",
+                   accounts + b"[]\n", page([True] * 1000)):
         check(entra, output)
-    check("--live entra --expect 999", json.dumps([True] * 999).encode() + b"\n", 0)
+    url = graph[4] + "&$skiptoken=private-marker%2B%2F%3D"
+    other = url.replace("$", "%24") + "z"
+    for bad in ("", "private-marker", url.replace("https:", "http:"),
+                url.replace(".com/", ".com.evil.invalid/"), url.replace(".com/", ".com@x/"),
+                url.replace("users?", "users/../me?"), url.replace("999", "1000"),
+                url + "&$skiptoken=z", url + "&$expand=x", url + "#fragment",
+                url + "%0d", url + " ", url.replace("accountEnabled", "displayName")):
+        check(entra, page([True, False], bad))
+    first = page([True] * 999, url)
+    combined = check("--live entra --expect 1000 --expect-active 999", first, 0,
+                     more=[(url, page([], other), "ok"), (other, page([False]), "ok")])
+    saved = subprocess.run([binary.with_name("foxforge"), "inventory", "entra", "--expect",
+                            "1000", "--expect-active", "999"], check=True, capture_output=True,
+                           input=b"AccountEnabled\n" + b"true\n" * 999 + b"false\n", timeout=5)
+    assert combined == json.loads(saved.stdout)
+    for failure in ("error", "warning"):
+        check(entra, page([True], url), more=[(url, page([False]), failure)])
+    check(entra, page([True], url), more=[(url, page([False], url), "ok")])
+    check(entra, page([True], url), more=[(url, page([None]), "ok")], status=2)
+    check(entra, page([True], url), more=[(url, b"false\n", "ok")])
+    check(entra, page([], url + "0"), more=[
+        (url + str(i), page([True], url + str(i + 1)), "ok") for i in range(15)])
+    check(entra, page([False] * 999, url + "0"), more=[
+        (url + str(i), page([False] * 999, url + str(i + 1)), "ok") for i in range(10)])
     check(aws + " --timeout 1", data, mode="timeout")
 
 print("Cloud adapter passed isolated provider, completeness, redaction and timeout checks")
