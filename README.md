@@ -1,5 +1,7 @@
 # FoxForge Toolkit
 
+[Built with FOX Framework](https://github.com/Sabiniano-Technology-Public/FOX-Framework-Public) · [Sabiniano Technology](https://sabiniano.tech/) · [Connect with Shiy](https://links.sabiniano.tech/)
+
 Check a remote-work rollout or a pull request before the handoff. FoxForge is a small Rust CLI with a built-in, offline HTML report. No external Rust dependencies, database, web server or account are needed for saved evidence.
 
 **[Download the interactive demo](https://raw.githubusercontent.com/Sabiniano-Technology-Public/foxforge-toolkit-public/main/examples/rollout.html)** and open the saved HTML in a browser. If GitHub displays source, use Download raw file on [the example](examples/rollout.html). All data is fictional.
