@@ -2,3 +2,8 @@
 *.local.tsv
 *.local.html
 *.local.json
+*.local.json.gz
+*.local.db*
+*.local.sql
+*.local.ffh
+*.local.ffq

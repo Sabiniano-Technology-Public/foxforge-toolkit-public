@@ -1,0 +1,4 @@
+foxaccess-v1	3
+analyst	read	summary
+reviewer	export	summary
+auditor	read	audit

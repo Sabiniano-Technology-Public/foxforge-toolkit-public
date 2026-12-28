@@ -1,0 +1,4 @@
+[
+  {"ts":"2026-01-01T00:00:00Z","lossPercent":0.25,"latencyMs":28.3},
+  {"ts":"2026-01-01T00:01:00Z","lossPercent":0,"latencyMs":32.1}
+]

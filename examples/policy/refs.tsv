@@ -1,0 +1,5 @@
+foxrefs-v1	4
+network-read	openbao://lab/monitor#read
+directory-read	keyring://workstation/directory
+archive-read	kms://sandbox/alias/archive
+audit-read	tpm://device/audit

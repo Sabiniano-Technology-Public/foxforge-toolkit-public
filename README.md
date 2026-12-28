@@ -6,6 +6,33 @@ Check a remote-work rollout or a pull request before the handoff. FoxForge is a 
 
 **[Download the interactive demo](https://raw.githubusercontent.com/Sabiniano-Technology-Public/foxforge-toolkit-public/main/examples/rollout.html)** and open the saved HTML in a browser. If GitHub displays source, use Download raw file on [the example](examples/rollout.html). All data is fictional.
 
+## Meraki QoS and offline evidence
+
+Import measured uplink windows separately from switch traffic rules. Check loss, jitter and probe delay, find overlapping DSCP actions, and compare inbound and outbound calls before a handoff. The examples contain fictional evidence.
+
+```sh
+cargo build --offline --locked --release --bin foxforge
+cli=./target/release/foxforge
+"$cli" qos meraki < examples/qos/meraki.json
+"$cli" qos rules < examples/net/rules.json
+"$cli" workspace > review.local.html
+```
+
+The sample probe peaks at **45.6 ms** of delay, **8 ms** of jitter and **0.5%** loss. A successful screen still requires human review. A probe cannot establish one-way audio delay. The [rollout guide](tracks/infra.md#include-saved-link-and-call-observations) shows how incomplete coverage and failed calls change the report for a particular site.
+
+| Task | Start here |
+| --- | --- |
+| Review a saved uplink, measurement or call test | [Input formats, thresholds and limits](docs/qos.md) |
+| Audit Meraki switch classifiers | [VLANs, port ranges and DSCP](docs/rules.md) |
+| Open the offline workspace | [Example HTML](examples/review.html) · [Raw imports with Rust WebAssembly](docs/workspace.md) · [Single local visit](docs/serve.md) |
+| Compare past results | [Journal, queue, metrics and trends](docs/history.md) · [SQLite snapshots](docs/sqlite.md) |
+| Review cloud, directory or device exports | [Inventory checks and software comparisons](docs/inventory.md) |
+| Check a path, RTCP report or review policy | [Network evidence](docs/net.md) · [Policy evidence](docs/policy.md) |
+| Add a separate reader | [Meraki](docs/meraki-adapter.md) · [AWS, Azure and Entra](docs/cloud-adapter.md) · [Linux](docs/endpoint-adapter.md) |
+| Check saved financial or review records | [Ledger reconciliation](docs/ledger-adapter.md) · [Detached review signatures](docs/witness.md) |
+
+See the [complete capability matrix](docs/coverage.md) for optional builds and open work. Keep real exports, journals and credentials out of source control. Use the CLI in a private directory.
+
 ## What would you do next?
 
 | Scenario | Observation | Result |
@@ -14,7 +41,7 @@ Check a remote-work rollout or a pull request before the handoff. FoxForge is a 
 | Larger wave | 430 of 450 verified, support handoff pending | Hold and verify the remaining 20 |
 | Call routing | All 450 verified, inbound test failed at one site | Block and check the destination |
 
-The [rollout guide](tracks/infra.md) explains how to use a local snapshot. FoxForge reads evidence. It never connects to a device or performs a cutover.
+The [rollout guide](tracks/infra.md) explains how to use a local snapshot. The rollout command reads saved evidence only. No command performs a cutover.
 
 ## Try it from source
 

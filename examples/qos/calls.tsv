@@ -1,0 +1,3 @@
+platform	direction	result	one_way_ms	jitter_ms	loss_percent
+cisco	inbound	pass	125	10	0.5
+cisco	outbound	fail	-	-	-
