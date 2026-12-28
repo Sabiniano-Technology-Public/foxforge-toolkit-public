@@ -1,0 +1,8 @@
+[package]
+name = "foxforge"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+publish = false
+description = "Offline rollout reviews, pull request assessments and Git guardrails"

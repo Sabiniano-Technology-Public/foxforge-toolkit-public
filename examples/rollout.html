@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>Remote work readiness · FoxForge Toolkit</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff2ee;color:#142f2d;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:clamp(18px,5vw,60px) 4vw}
+nav,header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+nav{border-bottom:1px solid #bdc9c3;padding-bottom:18px}
+nav b{font-size:19px;letter-spacing:-.5px}
+nav b:before{content:"";display:inline-block;width:22px;height:20px;margin-right:8px;background:#d35322;clip-path:polygon(0 0,48% 28%,100% 0,83% 66%,50% 100%,17% 66%)}
+nav span,h3{font:600 12px/1.3 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.12em}
+h1{font-size:clamp(32px,5vw,60px);line-height:1.08;letter-spacing:-.045em;margin:36px 0 14px}
+h2{font-size:24px;margin:0}h3{margin:26px 0 10px}
+p{margin:10px 0 24px;color:#425852}
+input{position:absolute;width:1px;height:1px;opacity:0}
+label{display:inline-block;cursor:pointer;padding:9px 15px;margin:0 6px 6px 0;border-radius:7px;border:1px solid #9eafa7;font-weight:600;font-size:14px}
+input:focus-visible+label{outline:3px solid #005db5;outline-offset:3px}
+input:checked+label{background:#153e38;color:white;border-color:#153e38}
+article{display:flex;flex-wrap:wrap}article>p{width:100%}
+section{width:100%;min-width:0;order:1;background:white;border:1px solid #d2dcd4;border-radius:14px;padding:clamp(16px,3vw,32px);margin:12px 0 16px}
+input+label+section{display:none}input:checked+label+section{display:block}
+strong{font-size:14px;border-radius:6px;padding:5px 10px}
+.grid{overflow-x:auto}table{text-align:left;border-collapse:collapse;white-space:nowrap;width:100%;font-size:14px}
+th,td{padding:12px 10px;border-bottom:2px solid white}th{background:#f0f4f1}
+td{text-transform:capitalize}.pass{color:#135943;background:#e6f4ed}.pending{color:#744700;background:#ffefc8}.fail{color:#9a231f;background:#ffdfdb}
+ul{padding-left:19px;margin:0}li+li{margin-top:5px}li b{margin-right:8px}
+footer{color:#495c57;font-size:14px;margin:8px 0}
+@media(max-width:720px){label{padding:7px 9px;font-size:13px}table,tbody{display:block}thead{display:none}tr{display:grid;grid-template-columns:repeat(2,1fr);margin-bottom:8px}td,th{padding:7px}td:before{display:block;font-size:11px}td:nth-child(2):before{content:"Verified"}td:nth-child(3):before{content:"Network"}td:nth-child(4):before{content:"Sign-in"}td:nth-child(5):before{content:"Inbound"}td:nth-child(6):before{content:"Outbound"}td:nth-child(7):before{content:"Rollback"}td:nth-child(8):before{content:"Support"}}
+@media print{main{padding:0}input,label{display:none}section{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<nav><b>FoxForge Toolkit</b><span>Offline assessment</span></nav>
+<h1>Remote work readiness</h1>
+<article><p>Fictional data. Select a scenario to compare the evidence.</p><input type="radio" id="s0" name="view" checked><label for="s0">Pilot</label><section><header><h2>pilot-01</h2><strong class="pass">Human review required</strong></header><p>100 of 100 people verified &middot; 2 of 2 sites reported</p><div class="grid"><table><thead><tr><th>Site</th><th>Verified</th><th>Network</th><th>Sign-in</th><th>Inbound</th><th>Outbound</th><th>Rollback</th><th>Support</th></tr></thead><tbody><tr><th>north</th><td>60/60</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td></tr><tr><th>south</th><td>40/40</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td></tr></tbody></table></div><h3>Next steps</h3><ul><li>Ask the change owner to review the scope and test evidence.</li></ul></section><input type="radio" id="s1" name="view"><label for="s1">Incomplete</label><section><header><h2>wave-02</h2><strong class="pending">On hold</strong></header><p>430 of 450 people verified &middot; 2 of 2 sites reported</p><div class="grid"><table><thead><tr><th>Site</th><th>Verified</th><th>Network</th><th>Sign-in</th><th>Inbound</th><th>Outbound</th><th>Rollback</th><th>Support</th></tr></thead><tbody><tr><th>north</th><td>250/250</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td></tr><tr><th>south</th><td>180/200</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td><td class="pending">pending</td></tr></tbody></table></div><h3>Next steps</h3><ul><li><b>south</b> Verify the remaining 20 people.</li><li><b>south</b> Confirm the support team has the handoff.</li></ul></section><input type="radio" id="s2" name="view"><label for="s2">Failed call</label><section><header><h2>wave-02</h2><strong class="fail">Blocked</strong></header><p>450 of 450 people verified &middot; 2 of 2 sites reported</p><div class="grid"><table><thead><tr><th>Site</th><th>Verified</th><th>Network</th><th>Sign-in</th><th>Inbound</th><th>Outbound</th><th>Rollback</th><th>Support</th></tr></thead><tbody><tr><th>north</th><td>250/250</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td></tr><tr><th>south</th><td>200/200</td><td class="pass">pass</td><td class="pass">pass</td><td class="fail">fail</td><td class="pass">pass</td><td class="pass">pass</td><td class="pass">pass</td></tr></tbody></table></div><h3>Next steps</h3><ul><li><b>south</b> Call in and confirm the correct desk answers.</li></ul></section></article>
+<footer>Evidence for human review only. This report cannot authorize or deploy changes.</footer>
+</main></body></html>
+
